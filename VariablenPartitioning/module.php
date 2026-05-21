@@ -210,7 +210,7 @@ class VariablenPartitioning extends IPSModule
 
         $source_varID = $this->ReadPropertyInteger('source_varID');
         if (IPS_VariableExists($source_varID)) {
-            $archivID = (array) IPS_GetInstanceListByModuleID('{43192F0B-135B-4CE7-A0A7-1475603F3060}')[0];
+            $archivID = ((array) IPS_GetInstanceListByModuleID('{43192F0B-135B-4CE7-A0A7-1475603F3060}'))[0];
 
             $var = IPS_GetVariable($source_varID);
             $variableType = $var['VariableType'];
@@ -419,7 +419,7 @@ class VariablenPartitioning extends IPSModule
             ];
         }
 
-        $archivID = (array) IPS_GetInstanceListByModuleID('{43192F0B-135B-4CE7-A0A7-1475603F3060}')[0];
+        $archivID = ((array) IPS_GetInstanceListByModuleID('{43192F0B-135B-4CE7-A0A7-1475603F3060}'))[0];
         $avars = AC_GetAggregationVariables($archivID, false);
 
         $variableData = json_decode($this->ReadAttributeString('variableData'), true);
@@ -765,7 +765,7 @@ class VariablenPartitioning extends IPSModule
         $endS = $end_ts ? date('d.m.Y H:i:s', $end_ts) : '-';
         $this->SendDebug(__FUNCTION__, 'destination=' . $destination . ', start=' . $startS . ', end=' . $endS, 0);
 
-        $archivID = (array) IPS_GetInstanceListByModuleID('{43192F0B-135B-4CE7-A0A7-1475603F3060}')[0];
+        $archivID = ((array) IPS_GetInstanceListByModuleID('{43192F0B-135B-4CE7-A0A7-1475603F3060}'))[0];
 
         $msg = '';
 

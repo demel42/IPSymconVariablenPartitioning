@@ -115,6 +115,9 @@ VariablenPartitioning_\<Instance-ID\>.Destinations
 
 ## 7. Versions-Historie
 
+- 1.7.1 @ 21.05.2026 17:14
+  - Fix: Korrektur zu 1.7 (fehlerhafter Type-Cast)
+
 - 1.7 @ 12.05.2026 18:07
   - Fix: Änderung von deprecated php code
   - update submodule CommonStubs
