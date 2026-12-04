@@ -78,11 +78,11 @@ Standardmässig wird bei jedem _SubtotalBuild_ auf den Wert des vorigen _Subtota
 - _[1]_: Ziele<br>
   Die Tabelle enthält folgende Eigenschaften:
   * **ID**<br>
-    wird wur Bildeung des Ident der Zielvariable(n) verwendet mit dem Vorsatz *VAR_* (Zähler) bzw. *SUB_* (Zwischensumme).<br>
+    wird zur Bildung des Ident der Zielvariable(n) verwendet mit dem Vorsatz *VAR_* (Zähler) bzw. *SUB_* (Zwischensumme).<br>
   * **Name**<br>
     Bezeichnung der Variablen, wird beim Speichern der Konfiguration immer wieder neu gesetzt
   * **Zwischensumme**<br>
-    Ermöglicht die Nuةzung der Zwischensummen-Funktionalität für dieses Ziel
+    Ermöglicht die Nutzung der Zwischensummen-Funktionalität für dieses Ziel
   * **inaktiv**<br>
     Inaktive Ziele werden in der Auswahl-Variable nicht mehr angeboten
 
@@ -95,7 +95,7 @@ Wichtig: die Einstellungen der Quellvariable (Variablentyp, Variablenprofile, Ar
 | Zwischensumme bilden         | s.o. |
 | Zwischensumme initialisieren | s.o. |
 |                              | |
-| (Neu-)Aufteilung...          | (Neu-)Aufteilung der Archivdaten aus der Quellvariable, dabei wird das Ziel gelöscht und neu aufgebaut |
+| (Neu-)Aufteilung...          | (Neu-)Aufteilung der Archivdaten aus der Quellvariable: alle Archivwerte des Ziels werden gelöscht und für den gewählten Zeitraum (ohne Startzeit ab dem ersten Archivwert der Quelle, ohne Endzeit bis jetzt) neu aufgebaut; bei Zählern beginnt das Ziel bei 0 |
 
 ### Variablenprofile
 
@@ -115,41 +115,4 @@ VariablenPartitioning_\<Instance-ID\>.Destinations
 
 ## 7. Versions-Historie
 
-- 1.7.1 @ 21.05.2026 17:14
-  - Fix: Korrektur zu 1.7 (fehlerhafter Type-Cast)
-
-- 1.7 @ 12.05.2026 18:07
-  - Fix: Änderung von deprecated php code
-  - update submodule CommonStubs
-
-- 1.6 @ 02.01.2025 14:28
-  - Fix: Link zur Dokumentation korrigiert
-  - interne Änderung
-  - update submodule CommonStubs
-
-- 1.5 @ 06.02.2024 09:46
-  - Verbesserung: Angleichung interner Bibliotheken anlässlich IPS 7
-  - update submodule CommonStubs
-
-- 1.4 @ 03.11.2023 11:06
-  - Neu: Ermittlung von Speicherbedarf und Laufzeit (aktuell und für 31 Tage) und Anzeige im Panel "Information"
-  - update submodule CommonStubs
-
-- 1.3 @ 04.07.2023 14:44
-  - Vorbereitung auf IPS 7 / PHP 8.2
-  - update submodule CommonStubs
-    - Absicherung bei Zugriff auf Objekte und Inhalte
-
-- 1.2 @ 25.10.2022 11:57
-  - Änderung: die Spalte "Ident" in den Zielen gibt es nicht mehr, sie wird durch einen automatisch erzeugten Zähler ersetzt
-  - update submodule CommonStubs
-
-- 1.1 @ 08.10.2022 14:48
-  - Neu: Absicherung des Zugriffs via Semaphore
-
-- 1.0.1 @ 07.10.2022 13:42
-  - update submodule CommonStubs
-    Fix: Update-Prüfung wieder funktionsfähig
-
-- 1.0 @ 10.09.2022 10:16
-  - Initiale Version
+Siehe [CHANGELOG.md](CHANGELOG.md).

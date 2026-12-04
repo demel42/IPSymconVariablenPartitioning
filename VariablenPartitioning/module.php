@@ -17,6 +17,8 @@ class VariablenPartitioning extends IPSModule
 
     private static $semaphoreTM = 5 * 1000;
 
+    private static $ac_limit = 10000;
+
     private $SemaphoreID;
 
     public function __construct(string $InstanceID)
@@ -57,10 +59,10 @@ class VariablenPartitioning extends IPSModule
     {
         parent::MessageSink($timestamp, $senderID, $message, $data);
 
-        if ($message == IPS_KERNELMESSAGE && $data[0] == KR_READY) {
+        if ($message == IPS_KERNELMESSAGE && $data[0] == KR_READY && $this->GetStatus() == IS_ACTIVE) {
             $destination = $this->GetValue('Destination');
             if ($destination != '' && $destination != self::$null_destination) {
-                $variableData = json_decode($this->ReadAttributeString('variableData'), true);
+                $variableData = $this->GetVariableData();
                 if (isset($variableData[$destination]) == false) {
                     $this->ChangeDestination($destination);
                 }
@@ -68,9 +70,39 @@ class VariablenPartitioning extends IPSModule
         }
 
         if (IPS_GetKernelRunlevel() == KR_READY && $message == VM_UPDATE && $data[1] == true /* changed */) {
+            if ($this->GetStatus() != IS_ACTIVE) {
+                $this->SendDebug(__FUNCTION__, 'instance is not active => skip', 0);
+                return;
+            }
+            if ($senderID != $this->ReadPropertyInteger('source_varID')) {
+                $this->SendDebug(__FUNCTION__, 'senderID=' . $senderID . ' is not the source variable => skip', 0);
+                return;
+            }
             $this->SendDebug(__FUNCTION__, 'timestamp=' . $timestamp . ', senderID=' . $senderID . ', message=' . $message . ', data=' . print_r($data, true), 0);
             $this->UpdateVariable($data[0], $data[2], $data[1]);
         }
+    }
+
+    private function GetDestinations()
+    {
+        $destinations = @json_decode($this->ReadPropertyString('destinations'), true);
+        return is_array($destinations) ? $destinations : [];
+    }
+
+    private function GetVariableData()
+    {
+        $variableData = @json_decode($this->ReadAttributeString('variableData'), true);
+        return is_array($variableData) ? $variableData : [];
+    }
+
+    private function IsActiveDestination($destination)
+    {
+        foreach ($this->GetDestinations() as $d) {
+            if ((string) $d['id'] === (string) $destination && ($d['inactive'] ?? false) == false) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private function CheckModuleConfiguration()
@@ -83,14 +115,14 @@ class VariablenPartitioning extends IPSModule
             $r[] = $this->Translate('Source variable must be specified');
         }
 
-        $destinations = json_decode($this->ReadPropertyString('destinations'), true);
-        if ($destinations != false) {
+        $destinations = $this->GetDestinations();
+        if ($destinations != []) {
             $idList = [];
             foreach ($destinations as $destination) {
                 $id = $destination['id'];
                 if ($id <= 0) {
                     $this->SendDebug(__FUNCTION__, '"id" in "destinations" is needed', 0);
-                    $r[] = $this->Translate('Column "id" in field "destinations" must greater than 0');
+                    $r[] = $this->Translate('Column "id" in field "destinations" must be greater than 0');
                     continue;
                 }
                 if (in_array($id, $idList)) {
@@ -160,6 +192,8 @@ class VariablenPartitioning extends IPSModule
         $propertyNames = ['source_varID'];
         $this->MaintainReferences($propertyNames);
 
+        $this->UnregisterMessages([VM_UPDATE]);
+
         $varIDs = [];
         foreach ($propertyNames as $name) {
             $varIDs[] = $this->ReadPropertyInteger($name);
@@ -180,7 +214,7 @@ class VariablenPartitioning extends IPSModule
             return;
         }
 
-        $destinations = json_decode($this->ReadPropertyString('destinations'), true);
+        $destinations = $this->GetDestinations();
         $associations = [
             [
                 'Wert'  => self::$null_destination,
@@ -189,7 +223,7 @@ class VariablenPartitioning extends IPSModule
             ],
         ];
         foreach ($destinations as $destination) {
-            if (isset($destination['inactive']) && $destination['inactive']) {
+            if ($destination['inactive'] ?? false) {
                 continue;
             }
             $associations[] = [
@@ -238,13 +272,14 @@ class VariablenPartitioning extends IPSModule
                 IPS_SetName($varID, $name);
                 IPS_SetVariableCustomProfile($varID, $variableCustomProfile);
 
-                $reAggregate = AC_GetLoggingStatus($archivID, $source_varID) == false || AC_GetAggregationType($archivID, $source_varID) != $aggregationType;
+                $reAggregate = AC_GetLoggingStatus($archivID, $varID) == false || AC_GetAggregationType($archivID, $varID) != $aggregationType;
                 AC_SetLoggingStatus($archivID, $varID, $loggingStatus);
                 if ($loggingStatus) {
                     AC_SetAggregationType($archivID, $varID, $aggregationType);
                     AC_SetCounterIgnoreZeros($archivID, $varID, $ignoreZeros);
                     if ($reAggregate) {
-                        AC_ReAggregateVariable(archivID, $varID);
+                        $this->SendDebug(__FUNCTION__, 're-aggregate variable ' . $varID, 0);
+                        AC_ReAggregateVariable($archivID, $varID);
                     }
                 }
 
@@ -260,13 +295,14 @@ class VariablenPartitioning extends IPSModule
                     IPS_SetName($varID, $name);
                     IPS_SetVariableCustomProfile($varID, $variableCustomProfile);
 
-                    $reAggregate = AC_GetLoggingStatus($archivID, $source_varID) == false;
+                    $reAggregate = AC_GetLoggingStatus($archivID, $varID) == false || AC_GetAggregationType($archivID, $varID) != $aggregationType;
                     AC_SetLoggingStatus($archivID, $varID, $loggingStatus);
                     if ($loggingStatus) {
                         AC_SetAggregationType($archivID, $varID, $aggregationType);
                         AC_SetCounterIgnoreZeros($archivID, $varID, $ignoreZeros);
                         if ($reAggregate) {
-                            AC_ReAggregateVariable(archivID, $varID);
+                            $this->SendDebug(__FUNCTION__, 're-aggregate variable ' . $varID, 0);
+                            AC_ReAggregateVariable($archivID, $varID);
                         }
                     }
                 }
@@ -276,7 +312,7 @@ class VariablenPartitioning extends IPSModule
             $this->findVariables($this->InstanceID, $objList);
             foreach ($objList as $obj) {
                 $ident = $obj['ObjectIdent'];
-                if (!in_array($ident, $varList)) {
+                if (in_array($ident, $varList) == false) {
                     $this->SendDebug(__FUNCTION__, 'unregister variable: ident=' . $ident, 0);
                     $this->UnregisterVariable($ident);
                 }
@@ -300,7 +336,7 @@ class VariablenPartitioning extends IPSModule
         if (IPS_GetKernelRunlevel() == KR_READY) {
             $destination = $this->GetValue('Destination');
             if ($destination != '' && $destination != self::$null_destination) {
-                $variableData = json_decode($this->ReadAttributeString('variableData'), true);
+                $variableData = $this->GetVariableData();
                 $this->SendDebug(__FUNCTION__, 'destination=' . $destination, 0);
                 if (isset($variableData[$destination]) == false) {
                     $this->ChangeDestination($destination);
@@ -331,7 +367,7 @@ class VariablenPartitioning extends IPSModule
         ];
 
         $add_id = 0;
-        $destinations = json_decode($this->ReadPropertyString('destinations'), true);
+        $destinations = $this->GetDestinations();
         foreach ($destinations as $destination) {
             if (isset($destination['id']) && $destination['id'] > $add_id) {
                 $add_id = $destination['id'];
@@ -408,9 +444,9 @@ class VariablenPartitioning extends IPSModule
         }
 
         $destination_options = [];
-        $destinations = json_decode($this->ReadPropertyString('destinations'), true);
+        $destinations = $this->GetDestinations();
         foreach ($destinations as $destination) {
-            if (isset($destination['inactive']) && $destination['inactive']) {
+            if ($destination['inactive'] ?? false) {
                 continue;
             }
             $destination_options[] = [
@@ -422,7 +458,7 @@ class VariablenPartitioning extends IPSModule
         $archivID = ((array) IPS_GetInstanceListByModuleID('{43192F0B-135B-4CE7-A0A7-1475603F3060}'))[0];
         $avars = AC_GetAggregationVariables($archivID, false);
 
-        $variableData = json_decode($this->ReadAttributeString('variableData'), true);
+        $variableData = $this->GetVariableData();
         $offsetValues = [];
         foreach ($variableData as $dest => $val) {
             @$varID = $this->GetIDForIdent(self::$ident_var_pfx . $dest);
@@ -442,7 +478,7 @@ class VariablenPartitioning extends IPSModule
                 'destination'  => $dest,
                 'src_value'    => $val['src_value'],
                 'updated'      => ($val['updated'] ? date('d.m.Y H:i:s', $val['updated']) : '-'),
-                'offset'       => (isset($val['offset']) ? $val['offset'] : ''),
+                'offset'       => ($val['offset'] ?? ''),
                 'firstTime'    => ($firstTime ? date('d.m.Y H:i:s', $firstTime) : '-'),
                 'lastTime'     => ($lastTime ? date('d.m.Y H:i:s', $lastTime) : '-'),
                 'recordCount'  => $recordCount,
@@ -545,7 +581,7 @@ class VariablenPartitioning extends IPSModule
                             'type'    => 'Button',
                             'caption' => '(Re-)partioning archive data from the source variable',
                             'onClick' => 'IPS_RequestAction(' . $this->InstanceID . ', "RepartioningVariable", json_encode(["destination" => $destination, "start_tm" => $start_tm, "end_tm" => $end_tm]));',
-                            'confirm' => 'This clears the values of destination variable and re-creates it from source variable',
+                            'confirm' => 'This deletes all archive values of the destination variable and re-creates them from the source variable for the selected period',
                         ],
                     ],
                 ],
@@ -576,20 +612,29 @@ class VariablenPartitioning extends IPSModule
             return true;
         }
 
-        $variableData = json_decode($this->ReadAttributeString('variableData'), true);
+        $ident = self::$ident_var_pfx . $destination;
+        if (@$this->GetIDForIdent($ident) == false) {
+            $this->SendDebug(__FUNCTION__, 'missing destination variable "' . $ident . '"', 0);
+            return false;
+        }
+
+        $source_varID = $this->ReadPropertyInteger('source_varID');
+        if (IPS_VariableExists($source_varID) == false) {
+            $this->SendDebug(__FUNCTION__, 'missing source variable', 0);
+            return false;
+        }
+
+        $variableData = $this->GetVariableData();
         if ($this->GetValue('Destination') == $destination && isset($variableData[$destination])) {
             $this->SendDebug(__FUNCTION__, 'destination "' . $destination . '" keep unchanged', 0);
             return false;
         }
 
-        $variableData = json_decode($this->ReadAttributeString('variableData'), true);
         $this->SendDebug(__FUNCTION__, 'old offset=' . print_r($variableData, true), 0);
 
-        $source_varID = $this->ReadPropertyInteger('source_varID');
         $var = IPS_GetVariable($source_varID);
         $srcValue = GetValue($source_varID);
 
-        $ident = self::$ident_var_pfx . $destination;
         $dstValue = $this->GetValue($ident);
 
         $e = [
@@ -625,9 +670,15 @@ class VariablenPartitioning extends IPSModule
                 $this->RepartioningVariable($value);
                 break;
             case 'Destinations_IncrId':
-                $cur_destination = json_decode($value, true);
+                $cur_destination = @json_decode($value, true);
                 $this->SendDebug(__FUNCTION__, 'cur_destination=' . print_r($cur_destination, true), 0);
-                $form = json_decode($this->GetConfigurationForm(), true);
+                if (is_array($cur_destination) == false || isset($cur_destination['id']) == false) {
+                    break;
+                }
+                $form = @json_decode($this->GetConfigurationForm(), true);
+                if ($form == false) {
+                    break;
+                }
                 foreach ($form['elements'] as $elem) {
                     if (isset($elem['name']) && $elem['name'] == 'destinations') {
                         $columns = (array) $elem['columns'];
@@ -670,6 +721,10 @@ class VariablenPartitioning extends IPSModule
         $r = false;
         switch ($ident) {
             case 'Destination':
+                if ($value != self::$null_destination && $this->IsActiveDestination($value) == false) {
+                    $this->SendDebug(__FUNCTION__, 'unknown or inactive destination "' . $value . '"', 0);
+                    break;
+                }
                 $r = $this->ChangeDestination($value);
                 break;
             default:
@@ -696,11 +751,11 @@ class VariablenPartitioning extends IPSModule
                 $ident = self::$ident_var_pfx . $destination;
                 $aggregationType = $this->ReadAttributeInteger('aggregationType');
                 if ($aggregationType == 1 /* Zähler */) {
-                    $variableData = json_decode($this->ReadAttributeString('variableData'), true);
+                    $variableData = $this->GetVariableData();
                     $variableType = $this->ReadAttributeInteger('variableType');
                     switch ($variableType) {
                         case VARIABLETYPE_INTEGER:
-                            $offset = isset($variableData[$destination]['offset']) ? (int) $variableData[$destination]['offset'] : 0;
+                            $offset = (int) ($variableData[$destination]['offset'] ?? 0);
                             if ($offset) {
                                 $value = (int) $value - (int) $offset;
                                 $this->SendDebug(__FUNCTION__, 'calc value: offset=' . $offset . ' => new value=' . $value, 0);
@@ -711,7 +766,7 @@ class VariablenPartitioning extends IPSModule
                             }
                             break;
                         case VARIABLETYPE_FLOAT:
-                            $offset = isset($variableData[$destination]['offset']) ? (float) $variableData[$destination]['offset'] : 0;
+                            $offset = (float) ($variableData[$destination]['offset'] ?? 0);
                             if ($offset) {
                                 $value = (float) $value - (float) $offset;
                                 $this->SendDebug(__FUNCTION__, 'calc value: offset=' . $offset . ' => new value=' . $value, 0);
@@ -741,7 +796,11 @@ class VariablenPartitioning extends IPSModule
     private function RepartioningVariable($args)
     {
         $this->SendDebug(__FUNCTION__, 'args=' . $args, 0);
-        $jargs = json_decode($args, true);
+        $jargs = @json_decode($args, true);
+        if ($jargs == false) {
+            $this->SendDebug(__FUNCTION__, 'invalid args', 0);
+            return;
+        }
 
         $destination = $jargs['destination'];
 
@@ -773,7 +832,7 @@ class VariablenPartitioning extends IPSModule
 
         if ($do) {
             $varID_src = $this->ReadPropertyInteger('source_varID');
-            if ($varID_src == false) {
+            if (IPS_VariableExists($varID_src) == false) {
                 $s = 'no source variable';
                 $this->SendDebug(__FUNCTION__, $s, 0);
                 $msg .= $s;
@@ -802,46 +861,82 @@ class VariablenPartitioning extends IPSModule
             $this->SendDebug(__FUNCTION__, 'destination variable "' . $ident_dst . '" has id ' . $varID_dst, 0);
         }
         if ($do) {
-            $this->SendDebug(__FUNCTION__, 'clear value from destination variable "' . $ident_dst . '"', 0);
-            $this->SetValue($ident_dst, 0);
+            if ($start_ts == 0) {
+                // ohne Startzeit ab dem ersten Archivwert der Quelle (statt ab 1970)
+                $avars = AC_GetAggregationVariables($archivID, false);
+                foreach ($avars as $avar) {
+                    if ($avar['VariableID'] == $varID_src) {
+                        $start_ts = (int) $avar['FirstTime'];
+                        break;
+                    }
+                }
+                $this->SendDebug(__FUNCTION__, 'start from first archive value of source: ' . ($start_ts ? date('d.m.Y H:i:s', $start_ts) : '-'), 0);
+            }
+
+            $aggregationType = $this->ReadAttributeInteger('aggregationType');
+            $variableType = $this->ReadAttributeInteger('variableType');
+            $isCounter = $aggregationType == 1 /* Zähler */ && in_array($variableType, [VARIABLETYPE_INTEGER, VARIABLETYPE_FLOAT]);
 
             $this->SendDebug(__FUNCTION__, 'delete all archive values from destination variable "' . $ident_dst . '"', 0);
             $old_num = AC_DeleteVariableData($archivID, $varID_dst, 0, time());
             $msg .= 'deleted all (' . $old_num . ') from destination variable "' . $ident_dst . '"' . PHP_EOL;
 
             $dst_vals = [];
-            for ($start = $start_ts; $start < $end_ts; $start = $end + 1) {
-                $end = $start + (24 * 60 * 60 * 30) - 1;
+            for ($start = $start_ts; $start <= $end_ts; $start = $end + 1) {
+                $end = min($start + (24 * 60 * 60 * 30) - 1, $end_ts);
 
-                $src_vals = AC_GetLoggedValues($archivID, $varID_src, $start, $end, 0);
-                foreach ($src_vals as $val) {
-                    $dst_vals[] = [
-                        'TimeStamp' => $val['TimeStamp'],
-                        'Value'     => $val['Value'],
-                    ];
+                // AC_GetLoggedValues() liefert max. 10000 Werte (neueste zuerst), daher ggf. seitenweise nachladen
+                $chunk_end = $end;
+                while (true) {
+                    $src_vals = AC_GetLoggedValues($archivID, $varID_src, $start, $chunk_end, 0);
+                    foreach ($src_vals as $val) {
+                        $dst_vals[] = [
+                            'TimeStamp' => $val['TimeStamp'],
+                            'Value'     => $val['Value'],
+                        ];
+                    }
+                    $n = count($src_vals);
+                    $this->SendDebug(__FUNCTION__, 'start=' . date('d.m.Y H:i:s', $start) . ', end=' . date('d.m.Y H:i:s', $chunk_end) . ', count=' . $n, 0);
+                    if ($n < self::$ac_limit) {
+                        break;
+                    }
+                    $chunk_end = $src_vals[$n - 1]['TimeStamp'] - 1;
+                    if ($chunk_end < $start) {
+                        break;
+                    }
                 }
-                $this->SendDebug(__FUNCTION__, 'start=' . date('d.m.Y H:i:s', $start) . ', end=' . date('d.m.Y H:i:s', $end) . ', count=' . count($src_vals), 0);
             }
             $dst_num = count($dst_vals);
             if ($dst_num > 0) {
                 usort($dst_vals, [__CLASS__, 'cmp_val']);
                 $start_value = $dst_vals[0]['Value'];
                 $start_updated = $dst_vals[0]['TimeStamp'];
-                for ($i = 0; $i < $dst_num; $i++) {
-                    $dst_vals[$i]['Value'] -= $start_value;
+                if ($isCounter) {
+                    // Zähler: das Ziel beginnt bei 0
+                    for ($i = 0; $i < $dst_num; $i++) {
+                        $dst_vals[$i]['Value'] -= $start_value;
+                    }
                 }
-                if ($end_ts == $now) {
-                    $end_value = GetValue($varID_src);
-                } else {
-                    $v = array_pop($dst_vals);
-                    $end_value = $v['Value'];
-                }
+                $last_value = $dst_vals[$dst_num - 1]['Value'];
             } else {
-                $start_value = 0;
-                $start_updated = 0;
-                $end_value = GetValue($varID_src);
+                $start_value = GetValue($varID_src);
+                $start_updated = $now;
+                $last_value = $isCounter ? 0 : $start_value;
             }
-            $this->SendDebug(__FUNCTION__, 'add ' . $dst_num . ' values, start_val=' . $start_value, 0);
+
+            // aktueller Wert des Ziels: ist es das ausgewählte Ziel, folgt es der Quelle, sonst bleibt es beim letzten Archivwert
+            if ($this->GetValue('Destination') == $destination) {
+                $end_value = $isCounter ? GetValue($varID_src) - $start_value : GetValue($varID_src);
+            } else {
+                $end_value = $last_value;
+            }
+            if ($variableType == VARIABLETYPE_INTEGER) {
+                $end_value = (int) $end_value;
+            } elseif ($variableType == VARIABLETYPE_FLOAT) {
+                $end_value = (float) $end_value;
+            }
+
+            $this->SendDebug(__FUNCTION__, 'add ' . $dst_num . ' values, start_value=' . $start_value . ', isCounter=' . $this->bool2str($isCounter) . ', end_value=' . $end_value, 0);
             if (AC_AddLoggedValues($archivID, $varID_dst, $dst_vals) == false) {
                 $s = 'add ' . $dst_num . ' values to destination variable "' . $ident_dst . '" failed';
                 $this->SendDebug(__FUNCTION__, $s, 0);
@@ -849,22 +944,13 @@ class VariablenPartitioning extends IPSModule
                 $do = false;
             }
 
+            $variableData = $this->GetVariableData();
             $e = [
                 'src_value' => $start_value,
                 'updated'   => $start_updated
             ];
-
-            $aggregationType = $this->ReadAttributeInteger('aggregationType');
-            if ($aggregationType == 1 /* Zähler */) {
-                $variableType = $this->ReadAttributeInteger('variableType');
-                switch ($variableType) {
-                    case VARIABLETYPE_INTEGER:
-                        $e['offset'] = (int) $start_value;
-                        break;
-                    case VARIABLETYPE_FLOAT:
-                        $e['offset'] = (float) $start_value;
-                        break;
-                }
+            if ($isCounter) {
+                $e['offset'] = $variableType == VARIABLETYPE_INTEGER ? (int) $start_value : (float) $start_value;
             }
 
             $variableData[$destination] = $e;
@@ -925,10 +1011,10 @@ class VariablenPartitioning extends IPSModule
             switch ($variableType) {
                 case VARIABLETYPE_INTEGER:
                 case VARIABLETYPE_FLOAT:
-                    $variableData = json_decode($this->ReadAttributeString('variableData'), true);
+                    $variableData = $this->GetVariableData();
                     if (isset($variableData[$destination]) == false) {
                         $this->ChangeDestination($destination);
-                        $variableData = json_decode($this->ReadAttributeString('variableData'), true);
+                        $variableData = $this->GetVariableData();
                     }
                     $ident = self::$ident_var_pfx . $destination;
                     $cur_value = $this->GetValue($ident);
@@ -952,16 +1038,12 @@ class VariablenPartitioning extends IPSModule
             switch ($variableType) {
                 case VARIABLETYPE_INTEGER:
                 case VARIABLETYPE_FLOAT:
-                    $variableData = json_decode($this->ReadAttributeString('variableData'), true);
+                    $variableData = $this->GetVariableData();
                     if (isset($variableData[$destination]) == false) {
                         $this->ChangeDestination($destination);
-                        $variableData = json_decode($this->ReadAttributeString('variableData'), true);
+                        $variableData = $this->GetVariableData();
                     }
-                    if (isset($variableData[$destination]['subtotal'])) {
-                        $sub_value = $variableData[$destination]['subtotal'];
-                    } else {
-                        $sub_value = 0;
-                    }
+                    $sub_value = $variableData[$destination]['subtotal'] ?? 0;
                     $ident = self::$ident_var_pfx . $destination;
                     $cur_value = $this->GetValue($ident);
                     $variableData[$destination]['subtotal'] = $cur_value;

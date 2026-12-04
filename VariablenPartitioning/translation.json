@@ -8,7 +8,7 @@
 			"Column \"id\" in field \"destinations\" must be greater than 0":
 				"Die Spalte \"id\" im Feld \"Ziele\" muss größer als 0 sein",
 			"Column \"id\" in field \"destinations\" must be unique":
-				"Die Spalte \"id\" im Feld \"destinations\" muss eindeutig sein",
+				"Die Spalte \"id\" im Feld \"Ziele\" muss eindeutig sein",
 			"Column \"name\" in field \"destinations\" must be not empty":
 				"Die Spalte \"Name\" im Feld \"Ziele\" darf nicht leer sein",
 
@@ -54,8 +54,8 @@
 			"Start time": "Anfangszeitpunkt",
 			"End time": "Endzeitpunkt",
 			"(Re-)partioning archive data from the source variable": "(Neu-)Aufteilung der Archivdaten aus der Quellvariable",
-			"This clears the values of destination variable and re-creates it from source variable":
-				"Dies löscht die Werte der Zielvariablen und erstellt sie neu aus der Quellvariablen",
+			"This deletes all archive values of the destination variable and re-creates them from the source variable for the selected period":
+				"Dies löscht alle Archivwerte der Zielvariable und erstellt sie für den gewählten Zeitraum neu aus der Quellvariable",
 
 			"New ident": "Neuer Ident",
 			"Change the ident of a desitination": "Ident eines Ziels ändern",
