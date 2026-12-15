@@ -40,6 +40,8 @@ class VariablenPartitioning extends IPSModule
 
         $this->RegisterPropertyBoolean('module_disable', false);
 
+        $this->RegisterPresentationProperty();
+
         $this->RegisterPropertyInteger('source_varID', 0);
         $this->RegisterPropertyString('destinations', json_encode([]));
 
@@ -50,9 +52,22 @@ class VariablenPartitioning extends IPSModule
         $this->RegisterAttributeString('UpdateInfo', json_encode([]));
         $this->RegisterAttributeString('ModuleStats', json_encode([]));
 
-        $this->InstallVarProfiles(false);
-
         $this->RegisterMessage(0, IPS_KERNELMESSAGE);
+    }
+
+    public function Destroy()
+    {
+        if (IPS_InstanceExists($this->InstanceID) == false) {
+            $idents = [
+                $this->DestinationsVarProfile(),
+            ];
+            foreach ($idents as $ident) {
+                if (IPS_VariableProfileExists($ident)) {
+                    IPS_DeleteVariableProfile($ident);
+                }
+            }
+        }
+        parent::Destroy();
     }
 
     public function MessageSink($timestamp, $senderID, $message, $data)
@@ -189,6 +204,11 @@ class VariablenPartitioning extends IPSModule
     {
         parent::ApplyChanges();
 
+        // Variablenprofile nur ohne Darstellungen anlegen; vorhandene bleiben erhalten
+        if ($this->UsePresentation() == false) {
+            $this->InstallVarProfiles(false);
+        }
+
         $propertyNames = ['source_varID'];
         $this->MaintainReferences($propertyNames);
 
@@ -215,29 +235,14 @@ class VariablenPartitioning extends IPSModule
         }
 
         $destinations = $this->GetDestinations();
-        $associations = [
-            [
-                'Wert'  => self::$null_destination,
-                'Name'  => $this->Translate('no selection'),
-                'Farbe' => 0x595959,
-            ],
-        ];
-        foreach ($destinations as $destination) {
-            if ($destination['inactive'] ?? false) {
-                continue;
-            }
-            $associations[] = [
-                'Wert'  => $destination['id'],
-                'Name'  => $destination['name'],
-                'Farbe' => 0xFFFF00,
-            ];
+
+        // Profil der Instanz (Auswahl des Ziels) nur ohne Darstellungen
+        if ($this->UsePresentation() == false) {
+            $this->InstallInstanceVarProfiles();
         }
-        $this->SendDebug(__FUNCTION__, 'associations=' . print_r($associations, true), 0);
-        $variableProfile = $this->GetModulePrefix() . '_' . $this->InstanceID . '.Destinations';
-        $this->CreateVarProfile($variableProfile, VARIABLETYPE_STRING, '', 0, 0, 0, 0, '', $associations, true);
 
         $vpos = 1;
-        $this->MaintainVariable('Destination', $this->Translate('Destination'), VARIABLETYPE_STRING, $variableProfile, $vpos++, true);
+        $this->CommonMaintainVariable('Destination', $this->Translate('Destination'), VARIABLETYPE_STRING, $this->DestinationsVarProfile(), $vpos++, true, true);
         $this->MaintainAction('Destination', true);
 
         $vpos_base = 10;
@@ -427,6 +432,8 @@ class VariablenPartitioning extends IPSModule
             'caption' => 'The settings of the source variable are transferred to the target variables',
         ];
 
+        $formElements[] = $this->GetPresentationFormItem();
+
         return $formElements;
     }
 
@@ -585,6 +592,7 @@ class VariablenPartitioning extends IPSModule
                         ],
                     ],
                 ],
+                $this->GetInstallVarProfilesFormItem(),
             ],
         ];
 

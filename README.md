@@ -74,6 +74,8 @@ Standardmässig wird bei jedem _SubtotalBuild_ auf den Wert des vorigen _Subtota
 |                           |          |              | |
 | Quellvariable             | integer  | 0            | (geloggte) Variable mit Messungen |
 | Ziele                     | array    |              | Angabe möglicher Ziele _[1]_ |
+|                           |          |              | |
+| Darstellungen statt Variablenprofilen verwenden | boolean | (s. Text) | ab Symcon 9.0: die Variable _Ziel_ erhält statt des Variablenprofils der Instanz (*VariablenPartitioning_\<Instance-ID\>.Destinations*) eine Darstellung _Aufzählung_; das Profil wird dann nicht angelegt. Ein vorhandenes Profil bleibt erhalten und lässt sich im Experten-Bereich mit „Nicht mehr benutzte Variablenprofile löschen“ entfernen (nur wenn keine Variable es mehr verwendet; Verwendung z. B. in Skripten wird nicht geprüft). Die Zielvariablen übernehmen weiterhin die Einstellungen der Quellvariable. Voreinstellung: bei einer neu angelegten Instanz Darstellungen, bei bestehenden Instanzen weiterhin Variablenprofile |
 
 - _[1]_: Ziele<br>
   Die Tabelle enthält folgende Eigenschaften:
@@ -95,11 +97,14 @@ Wichtig: die Einstellungen der Quellvariable (Variablentyp, Variablenprofile, Ar
 | Zwischensumme bilden         | s.o. |
 | Zwischensumme initialisieren | s.o. |
 |                              | |
+| Variablenprofile erneut einrichten | nur ohne Darstellungen: Variablenprofil der Instanz neu anlegen |
+| Nicht mehr benutzte Variablenprofile löschen | nur mit Darstellungen, s. o. |
+|                              | |
 | (Neu-)Aufteilung...          | (Neu-)Aufteilung der Archivdaten aus der Quellvariable: alle Archivwerte des Ziels werden gelöscht und für den gewählten Zeitraum (ohne Startzeit ab dem ersten Archivwert der Quelle, ohne Endzeit bis jetzt) neu aufgebaut; bei Zählern beginnt das Ziel bei 0 |
 
 ### Variablenprofile
 
-Es werden folgende Variablenprofile angelegt:
+Es werden folgende Variablenprofile angelegt (nur ohne Darstellungen; beim Löschen der Instanz wird das Profil mit gelöscht):
 * String<br>
 VariablenPartitioning_\<Instance-ID\>.Destinations
 
