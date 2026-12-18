@@ -70,6 +70,18 @@ class VariablenPartitioning extends IPSModule
         parent::Destroy();
     }
 
+    public function Migrate($JSONData)
+    {
+        parent::Migrate($JSONData);
+
+        $data = $this->MigrateDecode($JSONData);
+        if ($data == false) {
+            return '';
+        }
+        $changed = $this->MigratePresentationProperty($data);
+        return $changed ? $this->MigrateEncode($data) : '';
+    }
+
     public function MessageSink($timestamp, $senderID, $message, $data)
     {
         parent::MessageSink($timestamp, $senderID, $message, $data);
@@ -444,7 +456,7 @@ class VariablenPartitioning extends IPSModule
         if ($this->GetStatus() == self::$IS_UPDATEUNCOMPLETED) {
             $formActions[] = $this->GetCompleteUpdateFormAction();
 
-            $formActions[] = $this->GetInformationFormAction();
+            $formActions[] = $this->GetInformationFormItem();
             $formActions[] = $this->GetReferencesFormAction();
 
             return $formActions;
@@ -593,6 +605,7 @@ class VariablenPartitioning extends IPSModule
                     ],
                 ],
                 $this->GetInstallVarProfilesFormItem(),
+                $this->GetInformationFormItem(),
             ],
         ];
 
@@ -607,7 +620,6 @@ class VariablenPartitioning extends IPSModule
             ]
         ];
 
-        $formActions[] = $this->GetInformationFormAction();
         $formActions[] = $this->GetReferencesFormAction();
 
         return $formActions;

@@ -1,4 +1,4 @@
-[![IPS-Version](https://img.shields.io/badge/Symcon_Version-6.0+-red.svg)](https://www.symcon.de/service/dokumentation/entwicklerbereich/sdk-tools/sdk-php/)
+[![IPS-Version](https://img.shields.io/badge/Symcon_Version-8.0+-red.svg)](https://www.symcon.de/service/dokumentation/entwicklerbereich/sdk-tools/sdk-php/)
 ![Code](https://img.shields.io/badge/Code-PHP-blue.svg)
 [![License](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-green.svg)](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 
@@ -37,7 +37,7 @@ Zur Unterstützung der Aufarbeitung in der Vergangenheit protokollierter Werte k
 
 ## 2. Voraussetzungen
 
-- IP-Symcon ab Version 6.0
+- IP-Symcon ab Version 8.0
 
 ## 3. Installation
 
@@ -99,6 +99,7 @@ Wichtig: die Einstellungen der Quellvariable (Variablentyp, Variablenprofile, Ar
 |                              | |
 | Variablenprofile erneut einrichten | nur ohne Darstellungen: Variablenprofil der Instanz neu anlegen |
 | Nicht mehr benutzte Variablenprofile löschen | nur mit Darstellungen, s. o. |
+| Modul-Informationen, Ressourcenverbrauch | Experten-Bereich: Angaben zum Modul bzw. zum Ressourcenverbrauch der Instanz (als Dialog) |
 |                              | |
 | (Neu-)Aufteilung...          | (Neu-)Aufteilung der Archivdaten aus der Quellvariable: alle Archivwerte des Ziels werden gelöscht und für den gewählten Zeitraum (ohne Startzeit ab dem ersten Archivwert der Quelle, ohne Endzeit bis jetzt) neu aufgebaut; bei Zählern beginnt das Ziel bei 0 |
 

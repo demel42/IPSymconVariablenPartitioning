@@ -4,9 +4,9 @@
 	"author": "Ch. Damsky",
 	"url": "https://github.com/demel42/IPSymconVariablenPartitioning.git",
 	"compatibility": {
-		"version": "6.0"
+		"version": "8.0"
 	},
-	"version": "1.8",
-	"build": 26,
-	"date": 1797346185
+	"version": "1.9",
+	"build": 27,
+	"date": 1797589004
 }
