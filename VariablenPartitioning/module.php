@@ -5,7 +5,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../libs/common.php';
 require_once __DIR__ . '/../libs/local.php';
 
-class VariablenPartitioning extends IPSModule
+class VariablenPartitioning extends IPSModuleStrict
 {
     use VariablenPartitioning\StubsCommonLib;
     use VariablenPartitioningLocalLib;
@@ -21,7 +21,7 @@ class VariablenPartitioning extends IPSModule
 
     private $SemaphoreID;
 
-    public function __construct(string $InstanceID)
+    public function __construct(int $InstanceID)
     {
         parent::__construct($InstanceID);
 
@@ -34,7 +34,7 @@ class VariablenPartitioning extends IPSModule
         $this->CommonDestruct();
     }
 
-    public function Create()
+    public function Create(): void
     {
         parent::Create();
 
@@ -55,7 +55,7 @@ class VariablenPartitioning extends IPSModule
         $this->RegisterMessage(0, IPS_KERNELMESSAGE);
     }
 
-    public function Destroy()
+    public function Destroy(): void
     {
         if (IPS_InstanceExists($this->InstanceID) == false) {
             $idents = [
@@ -70,7 +70,7 @@ class VariablenPartitioning extends IPSModule
         parent::Destroy();
     }
 
-    public function Migrate($JSONData)
+    public function Migrate(string $JSONData): string
     {
         parent::Migrate($JSONData);
 
@@ -82,7 +82,7 @@ class VariablenPartitioning extends IPSModule
         return $changed ? $this->MigrateEncode($data) : '';
     }
 
-    public function MessageSink($timestamp, $senderID, $message, $data)
+    public function MessageSink(int $timestamp, int $senderID, int $message, array $data): void
     {
         parent::MessageSink($timestamp, $senderID, $message, $data);
 
@@ -212,7 +212,7 @@ class VariablenPartitioning extends IPSModule
         return '';
     }
 
-    public function ApplyChanges()
+    public function ApplyChanges(): void
     {
         parent::ApplyChanges();
 
@@ -722,7 +722,7 @@ class VariablenPartitioning extends IPSModule
         return $r;
     }
 
-    public function RequestAction($ident, $value)
+    public function RequestAction(string $ident, mixed $value): void
     {
         if ($this->LocalRequestAction($ident, $value)) {
             return;
@@ -1023,7 +1023,7 @@ class VariablenPartitioning extends IPSModule
         }
     }
 
-    public function SubtotalInitialize()
+    public function SubtotalInitialize(): void
     {
         $destination = $this->GetValue('Destination');
         if ($destination != '' && $destination != self::$null_destination) {
@@ -1050,7 +1050,7 @@ class VariablenPartitioning extends IPSModule
         }
     }
 
-    public function SubtotalBuild()
+    public function SubtotalBuild(): void
     {
         $destination = $this->GetValue('Destination');
         if ($destination != '' && $destination != self::$null_destination) {
