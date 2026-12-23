@@ -446,6 +446,8 @@ class VariablenPartitioning extends IPSModuleStrict
 
         $formElements[] = $this->GetPresentationFormItem();
 
+        $formElements = array_merge($formElements, $this->GetLoggingDebugFormElements());
+
         return $formElements;
     }
 
@@ -573,7 +575,7 @@ class VariablenPartitioning extends IPSModuleStrict
                             'caption'  => 'Count',
                         ],
                     ],
-                    'rowCount' => count($offsetValues) > 0 ? count($offsetValues) : 1,
+                    'rowCount' => $this->FormRowCount($offsetValues),
                     'values'   => $offsetValues,
                     'caption'  => 'Variable data',
                 ],
@@ -605,7 +607,6 @@ class VariablenPartitioning extends IPSModuleStrict
                     ],
                 ],
                 $this->GetInstallVarProfilesFormItem(),
-                $this->GetInformationFormItem(),
             ],
         ];
 

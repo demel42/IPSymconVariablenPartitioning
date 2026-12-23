@@ -101,7 +101,7 @@ Wichtig: die Einstellungen der Quellvariable (Variablentyp, Variablenprofile, Ar
 |                              | |
 | Variablenprofile erneut einrichten | nur ohne Darstellungen: Variablenprofil der Instanz neu anlegen |
 | Nicht mehr benutzte Variablenprofile löschen | nur mit Darstellungen, s. o. |
-| Modul-Informationen, Ressourcenverbrauch | Experten-Bereich: Angaben zum Modul bzw. zum Ressourcenverbrauch der Instanz (als Dialog) |
+| Modul-Informationen, Ressourcenverbrauch | Panel _Protokollierung und Debug_: Angaben zum Modul bzw. zum Ressourcenverbrauch der Instanz (als Dialog) |
 |                              | |
 | (Neu-)Aufteilung...          | (Neu-)Aufteilung der Archivdaten aus der Quellvariable: alle Archivwerte des Ziels werden gelöscht und für den gewählten Zeitraum (ohne Startzeit ab dem ersten Archivwert der Quelle, ohne Endzeit bis jetzt) neu aufgebaut; bei Zählern beginnt das Ziel bei 0 |
 

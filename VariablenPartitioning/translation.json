@@ -3,7 +3,7 @@
 		"de": {
 			"Variablen partitioning": "Variablen-Aufteilung",
 
-			"__function__": "CheckConfiguration",
+			"__function: CheckConfiguration__": "",
 			"Source variable must be specified": "Quellvariable muss angegeben sein",
 			"Column \"id\" in field \"destinations\" must be greater than 0":
 				"Die Spalte \"id\" im Feld \"Ziele\" muss größer als 0 sein",
@@ -12,7 +12,7 @@
 			"Column \"name\" in field \"destinations\" must be not empty":
 				"Die Spalte \"Name\" im Feld \"Ziele\" darf nicht leer sein",
 
-			"__function__": "CheckModuleUpdate",
+			"__function: CheckModuleUpdate__": "",
 			"The column \"ident\" is replaced by a continuous counter. A possible use of this ident outside the module must be corrected manually":
 				"Die Spalte \"ident\" wird durch einen fortlaufenden Zähler ersetzt. Eine mögliche Verwendung dieses Idents ausserhalb des Moduls muss manuell korrigiert werden",
 
@@ -33,7 +33,7 @@
 			"__variables__": "",
 			"Destination": "Ziel",
 
-			"__variable__": "Destination",
+			"__variable: Destination__": "",
 			"no selection": "keine Auswahl",
 			"subtotal": "Zwischensumme",
 
@@ -41,7 +41,6 @@
 			"Build subtotal": "Zwischensumme bilden",
 			"Initialize subtotal": "Zwischensumme initialisieren",
 
-			"Destinations": "Ziele",
 			"Initial source value": "Ursprünglicher Quellwert",
 			"Initial source timestamp": "Zeitstempel des Quellwerts",
 			"Offset from source": "Offset zur Quelle",
@@ -50,15 +49,12 @@
 			"Count": "Anzahl",
 			"Variable data": "Variablen-Daten",
 
-			"Destination": "Ziel",
 			"Start time": "Anfangszeitpunkt",
 			"End time": "Endzeitpunkt",
 			"(Re-)partioning archive data from the source variable": "(Neu-)Aufteilung der Archivdaten aus der Quellvariable",
 			"This deletes all archive values of the destination variable and re-creates them from the source variable for the selected period":
 				"Dies löscht alle Archivwerte der Zielvariable und erstellt sie für den gewählten Zeitraum neu aus der Quellvariable",
 
-			"New ident": "Neuer Ident",
-			"Change the ident of a desitination": "Ident eines Ziels ändern",
 
 			"__end__": ""
 		}
